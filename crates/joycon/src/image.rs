@@ -7,6 +7,12 @@ pub struct Image {
     prev_fragment_id: u8,
     changing_resolution: bool,
     pub last_image: Option<image::GrayImage>,
+    /// Set only when the last fragment of an image arrives, once per camera frame.
+    pub last_complete_image: Option<image::GrayImage>,
+    /// Fragments other than the last one arrived since the last complete image.
+    /// The Joy-Con repeats the last fragment until acked: without this, every
+    /// repetition would count as a new image.
+    receiving_image: bool,
 }
 
 impl Image {
@@ -17,6 +23,8 @@ impl Image {
             prev_fragment_id: 0,
             changing_resolution: false,
             last_image: None,
+            last_complete_image: None,
+            receiving_image: false,
         }
     }
 
@@ -59,8 +67,13 @@ impl Image {
             ));
             //println!("got packet {}", packet.frag_number);
             if packet.frag_number == self.resolution.max_fragment_id() {
+                if self.receiving_image {
+                    self.last_complete_image = self.last_image.clone();
+                    self.receiving_image = false;
+                }
                 self.prev_fragment_id = 0;
             } else {
+                self.receiving_image = true;
                 self.prev_fragment_id = packet.frag_number;
             }
             [Some(OutputReport::ir_ack(packet.frag_number)), resend]

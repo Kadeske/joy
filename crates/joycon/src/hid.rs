@@ -21,6 +21,9 @@ pub struct Report {
     pub info: DeviceStatus,
     #[cfg(feature = "ir")]
     pub image: Option<image::GrayImage>,
+    /// The image once all its fragments arrived: one per camera frame.
+    #[cfg(feature = "ir")]
+    pub complete_image: Option<image::GrayImage>,
     pub imu: Option<[imu_handler::IMU; 3]>,
     pub raw: InputReport,
 }
@@ -136,6 +139,8 @@ impl JoyCon {
             info: std_report.info,
             #[cfg(feature = "ir")]
             image: self.image.last_image.take(),
+            #[cfg(feature = "ir")]
+            complete_image: self.image.last_complete_image.take(),
             imu: report
                 .imu_frames()
                 .map(|f| self.imu_handler.handle_frames(f)),

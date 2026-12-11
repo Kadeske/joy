@@ -17,7 +17,6 @@ use render::*;
 use std::f32::consts::PI;
 use std::sync::mpsc;
 
-mod mouse;
 mod render;
 
 fn main() {
@@ -88,7 +87,24 @@ fn hid_main(
     proxy: EventLoopProxy<UserEvent>,
     recv: &mpsc::Receiver<JoyconCmd>,
 ) -> anyhow::Result<bool> {
-    let mut _mouse = mouse::Mouse::new();
+    // choosing directory for png saves: joy-infrared/frames by default,
+    // JOY_IR_DIR to use another directory, JOY_IR_DIR="" to disable saving.
+    let save_dir = match std::env::var_os("JOY_IR_DIR") {
+        None => Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("frames")),
+        Some(dir) if dir.is_empty() => None,
+        Some(dir) => Some(std::path::PathBuf::from(dir)),
+    };
+    if let Some(dir) = &save_dir {
+        std::fs::create_dir_all(dir)?;
+        println!("Saving IR frames in {}", dir.display());
+    }
+    // Timestamp prefix so a reconnection or a restart does not overwrite older frames.
+    let session = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let mut frame_number: u64 = 0;
+    let mut last_saved: Option<::image::GrayImage> = None;
 
     let mut device = JoyCon::new(device, device_info.clone())?;
     println!("new dev: {:?}", device.get_dev_info()?);
@@ -124,6 +140,19 @@ fn hid_main(
     println!("Running...");
     'main_loop: loop {
         let report = device.tick()?;
+
+        // Save only complete images: report.image changes at every fragment.
+        // The Joy-Con sometimes sends a whole image again: skip exact repeats.
+        if let (Some(dir), Some(image)) = (&save_dir, report.complete_image) {
+            if last_saved.as_ref() != Some(&image) {
+                let path = dir.join(format!("ir_{}_{:06}.png", session, frame_number));
+                if let Err(e) = image.save(&path) {
+                    eprintln!("cannot save {}: {}", path.display(), e);
+                }
+                frame_number += 1;
+                last_saved = Some(image);
+            }
+        }
 
         if let Some(image) = report.image {
             if proxy

@@ -352,9 +352,13 @@ impl GUI {
     fn update(&mut self, dt: Duration) {
         self.camera.update(dt);
         self.uniforms.update_view_proj(&self.camera);
+        // iced works in logical pixels, mouse_position is in physical pixels.
+        let cursor = self
+            .mouse_position
+            .to_logical::<f32>(self.viewport.scale_factor());
         let _ = self.interface.update(
             self.viewport.logical_size(),
-            Point::new(self.mouse_position.x as f32, self.mouse_position.y as f32),
+            Point::new(cursor.x, cursor.y),
             None,
             &mut self.iced_renderer,
             &mut self.iced_debug,
@@ -367,9 +371,10 @@ impl GUI {
             wgpu::TextureCopyView {
                 texture: &self.pointer_target,
                 mip_level: 0,
+                // The cursor can be outside the window: keep the copy inside the texture.
                 origin: wgpu::Origin3d {
-                    x: self.mouse_position.x as u32,
-                    y: self.mouse_position.y as u32,
+                    x: (self.mouse_position.x as u32).min(self.sc_desc.width.saturating_sub(1)),
+                    y: (self.mouse_position.y as u32).min(self.sc_desc.height.saturating_sub(1)),
                     z: 0,
                 },
             },

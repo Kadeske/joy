@@ -2,3 +2,7 @@
 **/*.rs.bk
 flamegraph.svg
 perf.data*
+/joy-infrared/target
+# IR frames saved by joy-infrared (joy-infrared/frames by default, or JOY_IR_DIR)
+/joy-infrared/frames
+ir_*.png

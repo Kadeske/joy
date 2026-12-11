@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["joy-infrared"]
 members = [
     "crates/dualshock-sys",
     "crates/dualshock",

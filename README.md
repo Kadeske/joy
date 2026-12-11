@@ -15,7 +15,7 @@ sudo apt-get install libusb-1.0-0-dev libbluetooth-dev libudev-dev
 The tools can be run with `cargo run --bin <tool>`.
 
 - `joytk`: main front-facing tool.
-- `joy-infrared`: visualize the images captured by the infrared camera of the Joycon(R) as a realtime 3D view.
+- `joy-infrared`: visualize the images captured by the infrared camera of the Joycon(R) as a realtime 3D view. It is not part of the workspace because of its dependencies: run it with `cd joy-infrared && cargo run`. On Wayland its old windowing stack crashes at startup, so force X11 with `WAYLAND_DISPLAY= cargo run`. Every IR frame is saved as PNG in `joy-infrared/frames/`: set `JOY_IR_DIR` to use another directory, or `JOY_IR_DIR=` (empty) to disable saving.
 
 ## Libraries
 
